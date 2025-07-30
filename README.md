@@ -2,6 +2,10 @@
 
 An MCP server for fetching, parsing, and reading RFCs from the ietf.org website. This server provides tools and resources to interact with RFC documents programmatically.
 
+<a href="https://glama.ai/mcp/servers/@mjpitz/mcp-rfc">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@mjpitz/mcp-rfc/badge" alt="RFC Server MCP server" />
+</a>
+
 ## Features
 
 - Fetch RFC documents by number
