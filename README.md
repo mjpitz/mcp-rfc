@@ -101,4 +101,4 @@ The server implements two main components:
 1. **RFC Service**: Handles fetching, parsing, and extracting data from RFCs
 2. **MCP Server**: Implements the MCP protocol and exposes tools and resources
 
-The RFC service fetches canonical RFC Editor HTML first and falls back to TXT if HTML is unavailable. HTML section content is returned as readable text, with nested sections available through `get_rfc_section`. Search and fetch failures are reported as errors rather than being returned as empty search results.
+The RFC service fetches canonical RFC Editor HTML first and falls back to TXT if HTML is unavailable. HTML section content is returned as readable text. The TXT fallback skips table-of-contents entries and preserves the hierarchy of numbered sections; nested sections are available through `get_rfc_section`. Search and fetch failures are reported as errors rather than being returned as empty search results.
