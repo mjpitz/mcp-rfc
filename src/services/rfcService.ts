@@ -97,26 +97,42 @@ export class RfcService {
     }
 
     const results: RfcMetadata[] = [];
-    const rows = resultsTable.querySelectorAll('tr');
+    const rows = Array.from(resultsTable.querySelectorAll('tr'));
+    const headerRow = rows.find(row => row.querySelector('th')) || rows[0];
+    const headerCells = headerRow ? Array.from(headerRow.querySelectorAll('th, td')) : [];
+    const columnIndex = (pattern: RegExp, fallback: number) => {
+      const index = headerCells.findIndex(cell => pattern.test(cell.textContent || ''));
+      return index >= 0 ? index : fallback;
+    };
+    const numberIndex = columnIndex(/\b(rfc|number|no\.?)\b/i, 0);
+    const titleIndex = columnIndex(/\btitle\b/i, 2);
+    const authorsIndex = columnIndex(/\bauthors?\b/i, 3);
+    const dateIndex = columnIndex(/\b(date|published)\b/i, 4);
+    const statusIndex = columnIndex(/\b(status|category)\b/i, 6);
 
-    // Skip the header row
-    for (let i = 1; i < rows.length; i++) {
-      const cells = rows[i].querySelectorAll('td');
-      if (cells.length < 5) continue;
+    for (const row of rows) {
+      if (row === headerRow) continue;
+      const cells = row.querySelectorAll('td');
+      if (cells.length === 0) continue;
 
-      const rfcLinkElement = cells[0].querySelector('a');
-      const rfcMatch = rfcLinkElement?.textContent?.match(/RFC\s*(\d+)/i);
+      const numberCell = cells[numberIndex];
+      const rfcLinkElement = numberCell?.querySelector('a')
+        || row.querySelector('a[href*="rfc"]');
+      const numberText = numberCell?.textContent || '';
+      const href = rfcLinkElement?.getAttribute('href');
+      const rfcMatch = numberText.match(/RFC\s*(\d+)/i)
+        || numberText.match(/^\s*(\d+)\s*$/)
+        || href?.match(/rfc(?:\/rfc)?(\d+)/i);
       const rfcNumber = rfcMatch?.[1];
       if (!rfcNumber) continue;
 
-      const authorsText = cells[3].textContent?.trim() || '';
-      const href = rfcLinkElement?.getAttribute('href');
+      const authorsText = cells[authorsIndex]?.textContent?.trim() || '';
       results.push({
         number: rfcNumber,
-        title: cells[2].textContent?.trim() || '',
+        title: cells[titleIndex]?.textContent?.trim() || '',
         authors: authorsText ? [authorsText] : [],
-        date: cells[4].textContent?.trim() || '',
-        status: cells[6]?.textContent?.trim() || '',
+        date: cells[dateIndex]?.textContent?.trim() || '',
+        status: cells[statusIndex]?.textContent?.trim() || '',
         abstract: '',
         url: href
           ? new URL(href, searchUrl).toString()
