@@ -190,8 +190,7 @@ class RfcServer {
     this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const { name, arguments: args } = request.params;
       
-      // Add type assertion for args
-      const typedArgs = args as Record<string, any>;
+      const typedArgs = args as Record<string, unknown>;
       
       switch (name) {
         case 'get_rfc': {
@@ -252,6 +251,12 @@ class RfcServer {
           }
           
           const limit = typeof typedArgs.limit === 'number' ? typedArgs.limit : 10;
+          if (!Number.isSafeInteger(limit) || limit < 0) {
+            throw new McpError(
+              ErrorCode.InvalidParams,
+              'Search limit must be a non-negative integer'
+            );
+          }
           
           try {
             const results = await rfcService.searchRfcs(typedArgs.query);
@@ -290,11 +295,13 @@ class RfcServer {
             const rfc = await rfcService.fetchRfc(typedArgs.number);
             
             // Find the matching section
-            const sectionQuery = typedArgs.section.toLowerCase();
-            const section = rfc.sections.find(s => 
-              s.title.toLowerCase().includes(sectionQuery) || 
-              s.title.toLowerCase() === sectionQuery
-            );
+            const sectionQuery = typedArgs.section.trim().toLowerCase();
+            const allSections = rfc.sections.flatMap(section => [
+              section,
+              ...(section.subsections || []),
+            ]);
+            const section = allSections.find(s => s.title.toLowerCase() === sectionQuery)
+              || allSections.find(s => s.title.toLowerCase().includes(sectionQuery));
             
             if (!section) {
               return {
