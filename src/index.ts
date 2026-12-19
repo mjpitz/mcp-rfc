@@ -296,10 +296,14 @@ class RfcServer {
             
             // Find the matching section
             const sectionQuery = typedArgs.section.trim().toLowerCase();
-            const allSections = rfc.sections.flatMap(section => [
-              section,
-              ...(section.subsections || []),
-            ]);
+            const allSections: typeof rfc.sections = [];
+            const collectSections = (sections: typeof rfc.sections) => {
+              for (const section of sections) {
+                allSections.push(section);
+                if (section.subsections) collectSections(section.subsections);
+              }
+            };
+            collectSections(rfc.sections);
             const section = allSections.find(s => s.title.toLowerCase() === sectionQuery)
               || allSections.find(s => s.title.toLowerCase().includes(sectionQuery));
             

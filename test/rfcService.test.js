@@ -68,6 +68,54 @@ test('falls back to RFC Editor TXT when HTML is unavailable', async () => {
   assert.equal(rfc.metadata.title, 'Fallback Example');
 });
 
+test('parses TXT sections hierarchically and skips table-of-contents entries', async () => {
+  const txt = [
+    'Title: Hierarchical Example',
+    '',
+    'Table of Contents',
+    '   1. Introduction ................................. 1',
+    '      1.1. Overview ................................ 2',
+    '         1.1.1. Details ............................ 3',
+    '   2. Next Section ................................. 4',
+    '',
+    '1. Introduction',
+    '',
+    'Introduction body.',
+    '',
+    '1.1. Overview',
+    '',
+    'Overview body.',
+    '',
+    '1.1.1. Details',
+    '',
+    'Detailed body.',
+    '',
+    '2. Next Section',
+    '',
+    'Next section body.',
+  ].join('\r\n');
+
+  axios.get = async url => {
+    if (url.endsWith('.html')) throw new Error('HTML unavailable');
+    return { data: txt };
+  };
+
+  const rfc = await new RfcService().fetchRfc('9002');
+
+  assert.deepEqual(rfc.sections.map(section => section.title), [
+    '1. Introduction',
+    '2. Next Section',
+  ]);
+  assert.equal(rfc.sections[0].content, 'Introduction body.');
+  assert.doesNotMatch(rfc.sections[0].content, /1\.1\. Overview.*2/s);
+
+  const overview = rfc.sections[0].subsections?.[0];
+  assert.equal(overview?.title, '1.1. Overview');
+  assert.equal(overview?.content, 'Overview body.');
+  assert.equal(overview?.subsections?.[0].title, '1.1.1. Details');
+  assert.equal(overview?.subsections?.[0].content, 'Detailed body.');
+});
+
 test('search parses RFC metadata and reports unexpected result pages instead of hiding them', async () => {
   axios.get = async () => ({
     data: `

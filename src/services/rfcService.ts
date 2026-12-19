@@ -13,15 +13,21 @@ interface RfcMetadata {
 
 interface RfcContent {
   metadata: RfcMetadata;
-  sections: {
-    title: string;
-    content: string;
-    subsections?: {
-      title: string;
-      content: string;
-    }[];
-  }[];
+  sections: RfcSection[];
   fullText: string;
+}
+
+interface RfcSection {
+  title: string;
+  content: string;
+  subsections?: RfcSection[];
+}
+
+interface TxtSectionBuilder {
+  path: string;
+  title: string;
+  content: string[];
+  subsections: TxtSectionBuilder[];
 }
 
 export class RfcService {
@@ -242,7 +248,7 @@ export class RfcService {
    */
   private parseTxtRfc(text: string, rfcNumber: string, url: string): RfcContent {
     // Basic metadata extraction from text
-    const lines = text.split('\n');
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
     
     // Extract title - usually in the beginning, often following "Title:"
     let title = `RFC ${rfcNumber}`;
@@ -285,42 +291,65 @@ export class RfcService {
       abstract = abstractMatch[1].replace(/\n/g, ' ').trim();
     }
     
-    // Extract sections - this is simplified and may miss some structure
-    const sections: RfcContent['sections'] = [];
-    let currentSection: string | null = null;
-    let currentContent: string[] = [];
-    
-    // Simple section detection based on numbering patterns like "1.", "1.1.", etc.
-    const sectionRegex = /^(?:\d+\.)+\s+(.+)$/;
-    
+    const sections: TxtSectionBuilder[] = [];
+    const sectionStack: TxtSectionBuilder[] = [];
+    const sectionRegex = /^\s*(\d+(?:\.\d+)*\.)\s+(.+?)\s*$/;
+    let currentSection: TxtSectionBuilder | undefined;
+    let inTableOfContents = false;
+
     for (const line of lines) {
-      const sectionMatch = line.match(sectionRegex);
-      
-      if (sectionMatch) {
-        // Save previous section if exists
-        if (currentSection !== null && currentContent.length > 0) {
-          sections.push({
-            title: currentSection,
-            content: currentContent.join('\n')
-          });
-        }
-        
-        // Start new section
-        currentSection = sectionMatch[1].trim();
-        currentContent = [];
-      } else if (currentSection !== null) {
-        // Add to current section content
-        currentContent.push(line);
+      if (/^\s*(?:table of contents|contents)\s*$/i.test(line)) {
+        inTableOfContents = true;
+        currentSection = undefined;
+        continue;
       }
+
+      const sectionMatch = line.match(sectionRegex);
+      if (!sectionMatch) {
+        if (currentSection) currentSection.content.push(line);
+        continue;
+      }
+
+      const [, number, heading] = sectionMatch;
+      const isTableEntry = /\.{2,}|…{2,}/.test(line)
+        || (inTableOfContents && /\s+\d{1,3}\s*$/.test(line));
+      if (isTableEntry) continue;
+
+      if (inTableOfContents) {
+        if (number !== '1.') continue;
+        inTableOfContents = false;
+      }
+
+      const path = number.slice(0, -1);
+      const section: TxtSectionBuilder = {
+        path,
+        title: `${number} ${heading.trim()}`,
+        content: [],
+        subsections: [],
+      };
+
+      while (
+        sectionStack.length > 0
+        && !path.startsWith(`${sectionStack[sectionStack.length - 1].path}.`)
+      ) {
+        sectionStack.pop();
+      }
+
+      const parent = sectionStack[sectionStack.length - 1];
+      if (parent) parent.subsections.push(section);
+      else sections.push(section);
+
+      sectionStack.push(section);
+      currentSection = section;
     }
-    
-    // Add the last section
-    if (currentSection !== null && currentContent.length > 0) {
-      sections.push({
-        title: currentSection,
-        content: currentContent.join('\n')
-      });
-    }
+
+    const toRfcSection = (section: TxtSectionBuilder): RfcSection => ({
+      title: section.title,
+      content: section.content.join('\n').trim(),
+      subsections: section.subsections.length > 0
+        ? section.subsections.map(toRfcSection)
+        : undefined,
+    });
     
     return {
       metadata: {
@@ -332,7 +361,7 @@ export class RfcService {
         abstract,
         url
       },
-      sections,
+      sections: sections.map(toRfcSection),
       fullText: text
     };
   }
