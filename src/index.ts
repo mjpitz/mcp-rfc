@@ -135,8 +135,8 @@ class RfcServer {
               },
               format: {
                 type: 'string',
-                description: 'Output format (full, metadata, sections)',
-                enum: ['full', 'metadata', 'sections'],
+                description: 'Output format (full, text, metadata, sections)',
+                enum: ['full', 'text', 'metadata', 'sections'],
                 default: 'full',
               },
             },
@@ -204,22 +204,7 @@ class RfcServer {
           try {
             const rfc = await rfcService.fetchRfc(typedArgs.number);
             
-            // Format the output based on the requested format
-            const format = typedArgs.format || 'full';
-            let result;
-            
-            switch (format) {
-              case 'metadata':
-                result = rfc.metadata;
-                break;
-              case 'sections':
-                result = rfc.sections;
-                break;
-              case 'full':
-              default:
-                result = rfc;
-                break;
-            }
+            const result = rfcService.formatRfc(rfc, typedArgs.format);
             
             return {
               content: [

@@ -34,6 +34,19 @@ export class RfcService {
   private cache: Map<string, RfcContent> = new Map();
   private inFlightFetches: Map<string, Promise<RfcContent>> = new Map();
 
+  formatRfc(rfc: RfcContent, format: unknown): RfcContent | RfcMetadata | RfcSection[] | string {
+    switch (format) {
+      case 'metadata':
+        return rfc.metadata;
+      case 'sections':
+        return rfc.sections;
+      case 'text':
+        return rfc.fullText;
+      default:
+        return rfc;
+    }
+  }
+
   /**
    * Fetch an RFC document by its number
    * @param rfcNumber RFC number (e.g. '2616')
