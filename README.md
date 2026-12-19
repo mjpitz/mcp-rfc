@@ -36,13 +36,13 @@ Fetch an RFC document by its number.
 
 **Parameters:**
 - `number` (string, required): RFC number (e.g. "2616")
-- `format` (string, optional): Output format (full, metadata, sections), default: "full"
+- `format` (string, optional): Output format (`full`, `text`, `metadata`, `sections`), default: `full`. Use `text` to avoid returning both the full text and its parsed sections.
 
 **Example:**
 ```json
 {
   "number": "2616",
-  "format": "metadata"
+  "format": "text"
 }
 ```
 

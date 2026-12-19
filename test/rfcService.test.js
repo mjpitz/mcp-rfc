@@ -49,6 +49,19 @@ test('rejects invalid RFC numbers before making a request', async () => {
   await assert.rejects(new RfcService().fetchRfc('../9000'), /Invalid RFC number/);
 });
 
+test('text format returns the document text without duplicate section data', () => {
+  const service = new RfcService();
+  const rfc = {
+    metadata: { number: '9004', title: 'Large RFC' },
+    sections: [{ title: '1. Introduction', content: 'Repeated text' }],
+    fullText: 'Complete RFC text',
+  };
+
+  assert.equal(service.formatRfc(rfc, 'text'), 'Complete RFC text');
+  assert.strictEqual(service.formatRfc(rfc, 'full'), rfc);
+  assert.strictEqual(service.formatRfc(rfc, undefined), rfc);
+});
+
 test('shares concurrent fetches for the same RFC and reuses the cached result', async () => {
   let requestCount = 0;
   axios.get = async () => {
