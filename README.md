@@ -1,14 +1,13 @@
 # RFC MCP Server
 
-An MCP server for fetching, parsing, and reading RFCs from the RFC Editor website. This server provides tools and resources to interact with RFC documents programmatically.
+An MCP server for fetching, parsing, and reading RFCs from the ietf.org website. This server provides tools and resources to interact with RFC documents programmatically.
 
 ## Features
 
 - Fetch RFC documents by number
 - Search for RFCs by keyword
 - Extract specific sections from RFC documents
-- Parse RFC Editor HTML with a TXT fallback
-- Return readable text for RFC bodies and sections
+- Parse both HTML and TXT format RFCs
 - Caching for better performance
 
 ## Installation
@@ -101,4 +100,4 @@ The server implements two main components:
 1. **RFC Service**: Handles fetching, parsing, and extracting data from RFCs
 2. **MCP Server**: Implements the MCP protocol and exposes tools and resources
 
-The RFC service fetches canonical RFC Editor HTML first and falls back to TXT if HTML is unavailable. HTML section content is returned as readable text, with nested sections available through `get_rfc_section`. Search and fetch failures are reported as errors rather than being returned as empty search results.
+The RFC service supports both HTML and TXT format RFCs, attempting to use HTML first for better structure, then falling back to TXT format if needed.
