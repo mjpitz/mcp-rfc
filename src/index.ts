@@ -135,8 +135,8 @@ class RfcServer {
               },
               format: {
                 type: 'string',
-                description: 'Output format (full, metadata, sections)',
-                enum: ['full', 'metadata', 'sections'],
+                description: 'Output format (full, text, metadata, sections)',
+                enum: ['full', 'text', 'metadata', 'sections'],
                 default: 'full',
               },
             },
@@ -190,8 +190,7 @@ class RfcServer {
     this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const { name, arguments: args } = request.params;
       
-      // Add type assertion for args
-      const typedArgs = args as Record<string, any>;
+      const typedArgs = args as Record<string, unknown>;
       
       switch (name) {
         case 'get_rfc': {
@@ -205,22 +204,7 @@ class RfcServer {
           try {
             const rfc = await rfcService.fetchRfc(typedArgs.number);
             
-            // Format the output based on the requested format
-            const format = typedArgs.format || 'full';
-            let result;
-            
-            switch (format) {
-              case 'metadata':
-                result = rfc.metadata;
-                break;
-              case 'sections':
-                result = rfc.sections;
-                break;
-              case 'full':
-              default:
-                result = rfc;
-                break;
-            }
+            const result = rfcService.formatRfc(rfc, typedArgs.format);
             
             return {
               content: [
@@ -252,6 +236,12 @@ class RfcServer {
           }
           
           const limit = typeof typedArgs.limit === 'number' ? typedArgs.limit : 10;
+          if (!Number.isSafeInteger(limit) || limit < 0) {
+            throw new McpError(
+              ErrorCode.InvalidParams,
+              'Search limit must be a non-negative integer'
+            );
+          }
           
           try {
             const results = await rfcService.searchRfcs(typedArgs.query);
@@ -290,11 +280,17 @@ class RfcServer {
             const rfc = await rfcService.fetchRfc(typedArgs.number);
             
             // Find the matching section
-            const sectionQuery = typedArgs.section.toLowerCase();
-            const section = rfc.sections.find(s => 
-              s.title.toLowerCase().includes(sectionQuery) || 
-              s.title.toLowerCase() === sectionQuery
-            );
+            const sectionQuery = typedArgs.section.trim().toLowerCase();
+            const allSections: typeof rfc.sections = [];
+            const collectSections = (sections: typeof rfc.sections) => {
+              for (const section of sections) {
+                allSections.push(section);
+                if (section.subsections) collectSections(section.subsections);
+              }
+            };
+            collectSections(rfc.sections);
+            const section = allSections.find(s => s.title.toLowerCase() === sectionQuery)
+              || allSections.find(s => s.title.toLowerCase().includes(sectionQuery));
             
             if (!section) {
               return {
