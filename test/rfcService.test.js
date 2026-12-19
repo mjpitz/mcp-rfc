@@ -120,8 +120,8 @@ test('search parses RFC metadata and reports unexpected result pages instead of 
   axios.get = async () => ({
     data: `
       <table class="gridtable">
-        <tr><th>Number</th><th>Other</th><th>Title</th><th>Authors</th><th>Date</th><th>Other</th><th>Status</th></tr>
-        <tr><td><a href="/info/rfc9000">RFC 9000</a></td><td></td><td>Example RFC</td><td>A. Author</td><td>July 2026</td><td></td><td>Proposed Standard</td></tr>
+        <tr><th>Title</th><th>Status</th><th>Number</th><th>Date</th><th>Authors</th><th>Other</th><th>Other</th></tr>
+        <tr><td>Example RFC</td><td>Proposed Standard</td><td><a href="/info/rfc9000">RFC 9000</a></td><td>July 2026</td><td>A. Author</td><td></td><td></td></tr>
       </table>
     `,
   });
@@ -130,6 +130,8 @@ test('search parses RFC metadata and reports unexpected result pages instead of 
   assert.equal(results.length, 1);
   assert.equal(results[0].number, '9000');
   assert.equal(results[0].title, 'Example RFC');
+  assert.deepEqual(results[0].authors, ['A. Author']);
+  assert.equal(results[0].date, 'July 2026');
   assert.equal(results[0].status, 'Proposed Standard');
   assert.equal(results[0].url, 'https://www.rfc-editor.org/info/rfc9000');
 
