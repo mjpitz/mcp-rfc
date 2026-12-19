@@ -32,6 +32,7 @@ interface TxtSectionBuilder {
 
 export class RfcService {
   private cache: Map<string, RfcContent> = new Map();
+  private inFlightFetches: Map<string, Promise<RfcContent>> = new Map();
 
   /**
    * Fetch an RFC document by its number
@@ -48,6 +49,22 @@ export class RfcService {
       return this.cache.get(rfcNumber)!;
     }
 
+    const inFlightFetch = this.inFlightFetches.get(rfcNumber);
+    if (inFlightFetch) return inFlightFetch;
+
+    const fetchPromise = this.fetchRfcFromSources(rfcNumber);
+    this.inFlightFetches.set(rfcNumber, fetchPromise);
+
+    try {
+      return await fetchPromise;
+    } finally {
+      if (this.inFlightFetches.get(rfcNumber) === fetchPromise) {
+        this.inFlightFetches.delete(rfcNumber);
+      }
+    }
+  }
+
+  private async fetchRfcFromSources(rfcNumber: string): Promise<RfcContent> {
     // Fetch the RFC in both HTML and TXT formats
     const txtUrl = `https://www.rfc-editor.org/rfc/rfc${rfcNumber}.txt`;
     const htmlUrl = `https://www.rfc-editor.org/rfc/rfc${rfcNumber}.html`;

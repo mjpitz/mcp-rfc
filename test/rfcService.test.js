@@ -49,6 +49,28 @@ test('rejects invalid RFC numbers before making a request', async () => {
   await assert.rejects(new RfcService().fetchRfc('../9000'), /Invalid RFC number/);
 });
 
+test('shares concurrent fetches for the same RFC and reuses the cached result', async () => {
+  let requestCount = 0;
+  axios.get = async () => {
+    requestCount++;
+    await new Promise(resolve => setTimeout(resolve, 10));
+    return {
+      data: '<main><h1>Cached RFC</h1><section><h2>1. Intro</h2><p>Text.</p></section></main>',
+    };
+  };
+
+  const service = new RfcService();
+  const [first, second] = await Promise.all([
+    service.fetchRfc('9003'),
+    service.fetchRfc('9003'),
+  ]);
+
+  assert.equal(requestCount, 1);
+  assert.strictEqual(first, second);
+  assert.strictEqual(await service.fetchRfc('9003'), first);
+  assert.equal(requestCount, 1);
+});
+
 test('falls back to RFC Editor TXT when HTML is unavailable', async () => {
   const requestedUrls = [];
   axios.get = async url => {

@@ -9,7 +9,7 @@ An MCP server for fetching, parsing, and reading RFCs from the RFC Editor websit
 - Extract specific sections from RFC documents
 - Parse RFC Editor HTML with a TXT fallback
 - Return readable text for RFC bodies and sections
-- Caching for better performance
+- In-memory caching with deduplicated concurrent fetches
 
 ## Installation
 
